@@ -180,6 +180,16 @@ class Scheduler(callbacks.Plugin):
                                 'type':'single'}
         return id
 
+    def _validateCommand(self, irc, msg, command):
+        try:
+            tokens = callbacks.tokenize(command,
+                channel=msg.channel, network=irc.network)
+        except SyntaxError as e:
+            irc.errorInvalid('command', command, str(e), Raise=True)
+        if not tokens or not irc.findCallbacksForArgs(tokens):
+            irc.error(format(_('%q is not a valid command.'), command),
+                      Raise=True)
+
     @internationalizeDocstring
     def add(self, irc, msg, args, seconds, command):
         """<seconds> <command>
@@ -190,6 +200,7 @@ class Scheduler(callbacks.Plugin):
         command was given in (with no prefixed nick, a consequence of using
         echo).  Do pay attention to the quotes in that example.
         """
+        self._validateCommand(irc, msg, command)
         t = time.time() + seconds
         id = self._add(irc.network, msg, t, command)
         irc.replySuccess(format(_('Event #%i added.'), id))
@@ -258,6 +269,7 @@ class Scheduler(callbacks.Plugin):
         if name in self.events:
             irc.error(_('There is already an event with that name, please '
                       'choose another name.'), Raise=True)
+        self._validateCommand(irc, msg, command)
         next_run_in = opts.get('delay', 0)
         first_run = time.time() + next_run_in
         self._repeat(

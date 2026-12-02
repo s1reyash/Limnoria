@@ -75,6 +75,13 @@ class SchedulerTestCase(ChannelPluginTestCase):
         timeFastForward(5)
         self.assertNoResponse(' ', timeout=1)
 
+    def testInvalidCommand(self):
+        self.assertError('scheduler add 5 nonexistentcommand')
+        self.assertError('scheduler add 5 "echo unclosed')
+        self.assertError('scheduler repeat bad 5 nonexistentcommand')
+        self.assertResponse(
+            'scheduler list', 'There are currently no scheduled commands.')
+
     def testRemind(self):
         self.assertNotError('scheduler remind 5 testRemind')
         self.assertRegexp(
